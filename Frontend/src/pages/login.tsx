@@ -16,7 +16,7 @@ const Login:React.FC =()=>{
         localStorage.setItem("email", email)
          alert("Mã xác thực đã được gửi. Vui lòng kiểm tra email!");
          navigate("/auth/signin");
-    } catch (error) {
+    } catch (error: any) {
          alert(error.message);
     } finally {
         setLoading(false);

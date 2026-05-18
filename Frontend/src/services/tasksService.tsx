@@ -1,4 +1,4 @@
-export const BASE_URL = "http://localhost:3000";
+export const BASE_URL = import.meta.env.VITE_API_URL;
 
 //--get    repositories/:repositoryId/github-info 
 //  attach `/boards/:boardId/cards/:cardId/tasks/:taskId/github-attach`
@@ -52,7 +52,13 @@ class TasksService {
       throw new Error(err.message || "Failed to create task");
     }
 
-    return res.json();
+    const data = await res.json();
+    const created = data?.newTask;
+    if (!created) return data;
+    return {
+      ...created,
+      id: created.taskId ?? created.id,
+    };
   }
 
   async getAll(boardId: string, cardId: string) {

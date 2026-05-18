@@ -1,15 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
-import inviteService from "../services/inviteService";
+import React, { useState, useRef } from "react";
+import useInvite from "../hooks/useInvite";
+import { useAuth } from "../contexts/authContext";
+import "../styles/avatar.scss";
 
-interface Invite {
-    id: string;
-    boardId: string;
-    boardOwnerId: string;
-    memberId: string;
-    emailMember: string;
-    status: "pending" | "accepted" | "declined";
-    createdAt: any;
-}
 
 interface TopBarProps {
     showAppsMenu?: boolean;
@@ -18,51 +11,31 @@ interface TopBarProps {
 
 const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
     const [showNotifications, setShowNotifications] = useState(false);
-    const [invites, setInvites] = useState<Invite[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [showUserMenu, setShowUserMenu] = useState(false);
     const notificationRef = useRef<HTMLDivElement>(null);
+    const { data: invites, isLoading, refetch, acceptInvite } = useInvite(boardId);
+    const { user, logout } = useAuth();
+    const avatarLetter = user?.email?.charAt(0).toUpperCase() || "U";
 
-    // Fetch invites for current user
-    const fetchInvites = async () => {
-        if (!boardId) return;
-
-        setLoading(true);
-        try {
-            const response = await inviteService.getInvite(boardId, "");
-            setInvites(response.invites || []);
-        } catch (error) {
-            console.error("Failed to fetch invites:", error);
-            setInvites([]);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (boardId) {
-            fetchInvites();
-        }
-    }, [boardId]);
 
     const handleNotificationClick = () => {
         setShowNotifications(!showNotifications);
         if (!showNotifications && boardId) {
-            fetchInvites();
+            refetch();
         }
     };
 
     const handleStatusInvite = async (inviteId: string, boardId: string, status: "accepted" | "declined") => {
         try {
-            await inviteService.acceptInvite(boardId, inviteId, status);
+            await acceptInvite.mutateAsync({ inviteId, boardId, status });
             alert(`Invite ${status}!`);
-            fetchInvites();
         } catch (error) {
             console.error(`Failed to ${status} invite:`, error);
             alert(`Failed to ${status} invite`);
         }
     };
 
-   
+
     return (
         <div className={"topbar"}>
             <div className={"topbar-content"}>
@@ -96,12 +69,12 @@ const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
                                     <h4>Notifications</h4>
                                 </div>
                                 <div className="notifications-list">
-                                    {loading ? (
+                                    {isLoading ? (
                                         <div className="notification-item">Loading...</div>
                                     ) : invites.length === 0 ? (
                                         <div className="notification-item">No new notifications</div>
                                     ) : (
-                                        invites.map((invite) => (
+                                        invites.map((invite: any) => (
                                             <div key={invite.id} className="notification-item">
                                                 <div className="notification-content">
                                                     <div className="notification-text">
@@ -135,7 +108,36 @@ const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
                         )}
                     </div>
                     {/* User avatar */}
-                    <div className={showAppsMenu ? "user-avatar" : "avatar"}>S</div>
+                    <div className="user-menu-wrapper position-relative">
+                        <div 
+                            className={`avatar ${showAppsMenu ? "user-avatar" : ""}`}
+                            onClick={() => setShowUserMenu(!showUserMenu)}
+                            role="button"
+                            tabIndex={0}
+                            title="User menu"
+                        >
+                            {avatarLetter}
+                        </div>
+                        {showUserMenu && (
+                            <div className="user-dropdown dropdown-menu show">
+                                <button className="dropdown-item" type="button">
+                                    Profile
+                                </button>
+                                <button className="dropdown-item" type="button">
+                                    Settings
+                                </button>
+                                <hr className="dropdown-divider m-0" />
+                                <button 
+                                    className="dropdown-item text-danger" 
+                                    type="button"
+                                    onClick={logout}
+                                >
+                                    Logout
+                                </button>
+
+                </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

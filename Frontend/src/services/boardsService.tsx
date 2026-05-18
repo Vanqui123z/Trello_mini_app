@@ -1,4 +1,4 @@
-export const API_URL = "http://localhost:3000/boards";
+export const API_URL = `${import.meta.env.VITE_API_URL}/boards`;
 
 class BoardsService {
   private getAuthHeaders() {
@@ -21,7 +21,11 @@ class BoardsService {
       throw new Error(err.message || "Failed to create board");
     }
 
-    return res.json();
+    // Backend create returns a different shape than getAll.
+    // To keep UI consistent, we re-fetch and return the same shape as getAll.
+    await res.json().catch(() => undefined);
+   
+    return this.getAll();
   }
 
   async getAll() {

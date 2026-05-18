@@ -3,54 +3,21 @@ import React, { useState, useEffect } from "react";
 import { Button, Form, Card, Row, Col } from "react-bootstrap";
 import { useParams, useNavigate } from "react-router-dom";
 import "../styles/tasks.scss";
-import tasksService from "../services/tasksService";
 import { MembersModal, DetailsModal } from "../components";
-
-interface Task {
-    id?: string;
-    title: string;
-    description: string;
-    status: string;
-    createdAt?: any;
-    ownerId: string;
-    assignedMembers: string[];
-}
+import { useTaskDetail } from "../hooks/useTaskDetail";
 
 const Tasks = () => {
     const { boardId, cardId, taskId } = useParams<{ boardId: string; cardId: string; taskId?: string }>();
     const navigate = useNavigate();
-    const [task, setTask] = useState<Task | null>(null);
-    const [loading, setLoading] = useState(true);
+    const { task, loading, error } = useTaskDetail(boardId, cardId, taskId);
     const [description, setDescription] = useState("");
     const [comment, setComment] = useState("");
     const [showMembersModal, setShowMembersModal] = useState(false);
     const [showDetailsModal, setShowDetailsModal] = useState(false);
 
     useEffect(() => {
-        const fetchCardAndTask = async () => {
-            if (!boardId || !cardId || !taskId) {
-                console.error("BoardId or CardId or TaskId not provided");
-                return;
-            }
-            try {
-                setLoading(true);
-                const dataTask = await tasksService.getById(boardId, cardId, taskId);
-                console.log(dataTask)
-                if (dataTask.task) {
-                    setTask(dataTask.task);
-                    setDescription(dataTask.task.description || "");
-                } else {
-                    console.error("Task not found");
-                }
-            } catch (error) {
-                console.error("Failed to fetch data:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchCardAndTask();
-    }, [boardId, cardId, taskId]);
+        setDescription(task?.description || "");
+    }, [task?.description]);
 
     const handleBack = () => {
         navigate(`/boards/${boardId}/cards`);
@@ -62,6 +29,10 @@ const Tasks = () => {
         return <div className="loading">Loading task...</div>;
     }
 
+    if (error) {
+        return <div className="error">{error instanceof Error ? error.message : "Unknown error"}</div>;
+    }
+
     if (!task) {
         return <div className="error">Task not found</div>;
     }
@@ -71,7 +42,6 @@ const Tasks = () => {
                 <Card.Header className="tasks-header d-flex justify-content-between align-items-center">
                     <div>
                         <Card.Title className="tasks-title text-dark">
-
                             {task.title}
                         </Card.Title>
                         <Card.Subtitle className="tasks-subtitle mt-2">
@@ -95,7 +65,7 @@ const Tasks = () => {
                                 </div>
                                 <div className="members-controls">
                                     {task.assignedMembers && task.assignedMembers.length > 0 ? (
-                                        task.assignedMembers.map((member, index) => (
+                                        task.assignedMembers.map((member: string, index: number) => (
                                             <div key={index} className="member-avatar">
                                                 {member.substring(0, 2).toUpperCase()}
                                             </div>
@@ -158,7 +128,6 @@ const Tasks = () => {
                                         onChange={(e) => setComment(e.target.value)}
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") {
-                                                console.log("Adding comment:", comment);
                                                 setComment("");
                                             }
                                         }}

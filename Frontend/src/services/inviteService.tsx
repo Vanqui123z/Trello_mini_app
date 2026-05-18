@@ -1,4 +1,4 @@
-export const BOARD_API = "http://localhost:3000/boards";
+export const BOARD_API = `${import.meta.env.VITE_API_URL}/boards`;
 
 
 // /boards/:boardId/invite // /boards/:boardId/cards/:id/invite/accept
