@@ -1,0 +1,29 @@
+.nav-item {
+  position: relative; // để .star-btn absolute bám đúng item
+}
+
+// mặc định: ẩn sao + không bắt click
+.star-btn {
+  opacity: 0;
+  pointer-events: none;
+
+  i {
+    color: #9ca3af; // sao “không màu” (xám)
+  }
+}
+
+// hover item: hiện sao (chưa pin vẫn chỉ xám/outline)
+.nav-item:hover .star-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+// đã pin: luôn hiện + vàng
+.star-btn.active {
+  opacity: 1;
+  pointer-events: auto;
+
+  i {
+    color: #f4b400;
+  }
+}

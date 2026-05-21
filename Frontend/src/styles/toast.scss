@@ -1,0 +1,17 @@
+.toast-fixed {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 3000;
+  max-width: 360px;
+}
+
+.toast-box {
+  margin: 0;
+  box-shadow: none;
+}
+
+.toast-message {
+  padding-right: 12px;
+  word-break: break-word;
+}

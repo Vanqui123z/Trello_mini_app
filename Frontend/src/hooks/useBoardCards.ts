@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   useMutation,
@@ -55,11 +55,7 @@ export function useBoardCards(boardId: string | undefined) {
   const [customLists, setCustomLists] = useState<string[]>([]);
   const [lists, setLists] = useState<ListItem[]>([]);
 
-  /*
-   =====================================================
-   QUERY
-   =====================================================
-  */
+  //  QUERY: fetch cards for the board
 
   const {
     data: cards = [],
@@ -79,28 +75,39 @@ export function useBoardCards(boardId: string | undefined) {
     enabled: !!boardId,
   });
 
-  /*
-   =====================================================
-   DERIVED LISTS
-   =====================================================
-  */
+  //  DERIVED LISTS
+  
 
   // Update lists when cards or customLists change
-  useEffect(() => {
-    const updatedLists = groupCardsByList(cards);
-    const allListTitles = new Set([...Array.from(updatedLists.keys()), ...customLists]);
-    const listArray = Array.from(allListTitles).map(title => ({
-      title,
-      cards: updatedLists.get(title) || []
-    }));
-    setLists(listArray);
-  }, [cards, customLists]);
+ useEffect(() => {
+  const updatedLists = groupCardsByList(cards);
 
-  /*
-   =====================================================
-   ADD LIST
-   =====================================================
-  */
+  const allListTitles = new Set([
+    ...Array.from(updatedLists.keys()),
+    ...customLists,
+  ]);
+
+  const listArray = Array.from(allListTitles).map(
+    (title) => ({
+      title,
+      cards: updatedLists.get(title) || [],
+    })
+  );
+
+  setLists((prev) => {
+    const prevString = JSON.stringify(prev);
+    const nextString = JSON.stringify(listArray);
+
+    if (prevString === nextString) {
+      return prev;
+    }
+
+    return listArray;
+  });
+}, [cards, customLists]);
+
+    // ADD LIST
+
 
   const addList = useCallback(
     async (title: string) => {
@@ -131,12 +138,8 @@ export function useBoardCards(boardId: string | undefined) {
     [lists]
   );
 
-  /*
-   =====================================================
-   CREATE CARD
-   =====================================================
-  */
-
+  //  CREATE CARD
+  
   const createCardMutation = useMutation({
     mutationFn: async ({
       listTitle,
@@ -165,11 +168,8 @@ export function useBoardCards(boardId: string | undefined) {
     },
   });
 
-  /*
-   =====================================================
-   DELETE CARD
-   =====================================================
-  */
+  //  DELETE CARD
+
 
   const deleteCardMutation = useMutation({
     mutationFn: async (cardId: string) => {
@@ -220,11 +220,8 @@ export function useBoardCards(boardId: string | undefined) {
     }
   };
 
-  /*
-   =====================================================
-   ACTIONS
-   =====================================================
-  */
+    // ACTIONS
+
 
   const createCard = async (
     listTitle: string,
@@ -244,11 +241,8 @@ export function useBoardCards(boardId: string | undefined) {
     return deleteCardMutation.mutateAsync(cardId);
   };
 
-  /*
-   =====================================================
-   TASK
-   =====================================================
-  */
+    //  TASKS: ensure at least 1 task for each card (for better UI/UX)
+
 
   const ensureFirstTaskId = useCallback(
     async (

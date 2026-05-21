@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import authService from "../services/authService";
 import { useAuth } from "../contexts/authContext";
+import { useAppDispatch } from "../redux/hooks";
+import { showToast } from "../redux/slices/toastSlice";
 
 const Verify: React.FC = () => {
     const [code, setCode]= useState("");
@@ -9,6 +11,7 @@ const Verify: React.FC = () => {
     const navigator = useNavigate();
     const email =localStorage.getItem("email");
     const  {login }= useAuth();
+    const dispatch = useAppDispatch();
 
     const handleVerify = async(e: React.FormEvent)=>{
         e.preventDefault();
@@ -17,11 +20,11 @@ const Verify: React.FC = () => {
             if(!email|| !code) throw Error("email,code not found!");
             const data = await authService.verifyCode(email,code);
             login(data.user, data.token);
-            alert("Login success!");
+            dispatch(showToast({ type: "success", message: "Login success!" }));
             navigator("/boards");
 
         } catch (error:any) {
-             alert(error.message);
+             dispatch(showToast({ type: "error", message: error?.message ?? "Verify failed." }));
         }finally{
             setLoading(false);
         }

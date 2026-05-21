@@ -1,12 +1,16 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/boards.scss";
-import TopBar from "../components/TopBar";
-import Sidebar from "../components/Sidebar";
+import TopBar from "../components/layout/TopBar";
+import Sidebar from "../components/layout/Sidebar";
 import { useBoards } from "../hooks/useBoards";
 
+import { useAppDispatch } from "../redux/hooks";
+import { addRecentBoard } from "../redux/slices/recentBoardsSlice";
+
 const Boards: React.FC = () => {
-    const {loading, error, boards, createBoard, deleteBoard} = useBoards();
+    const dispatch = useAppDispatch();
+    const { error, boards, createBoard, deleteBoard } = useBoards();
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [newBoardName, setNewBoardName] = useState("");
     const [newBoardDescription, setNewBoardDescription] = useState("");
@@ -37,13 +41,12 @@ const Boards: React.FC = () => {
                     <div className="mb-4">
                         <h6 className="workspace-title">YOUR WORKSPACES</h6>
                     </div>
-                    {loading && <div>Loading boards...</div>}
                     {error && <div className="text-danger">Error loading boards: {error.message}</div>}
 
                     {/* Boards Grid */}
                     <div className="boards-grid">
                         {boards.map((board: any, index: number) => (
-                            <div key={board.id ?? index} className="board-card d-flex" onClick={() => navigate(`/boards/${board.id}/cards`)} >
+                            <div key={board.id ?? index} className="board-card d-flex" onClick={() =>{ dispatch(addRecentBoard(board)); navigate(`/boards/${board.id}/cards`)} }>
                                 <div className="p-3">
                                     <div className="board-title">{board.name}</div>
                                     <div className="board-description">{board.description}</div>

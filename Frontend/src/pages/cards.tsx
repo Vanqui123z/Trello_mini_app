@@ -2,17 +2,20 @@ import React, { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import "../styles/cards.scss";
-import TopBar from "../components/TopBar";
-import Sidebar from "../components/Sidebar";
+import TopBar from "../components//layout/TopBar";
+import Sidebar from "../components/layout/Sidebar";
 import Invite from "../components/Invite";
 import { useBoardCards } from "../hooks/useBoardCards";
+import { useAppDispatch } from "../redux/hooks";
+import { showToast } from "../redux/slices/toastSlice";
 
 // Types
 const Cards: React.FC = () => {
     const { boardId } = useParams<{ boardId: string }>();
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
 
-    const { lists, loading, addList, createCard, deleteCard, handleDragEnd, ensureFirstTaskId } = useBoardCards(boardId);
+    const { lists, addList, createCard, deleteCard, handleDragEnd, ensureFirstTaskId } = useBoardCards(boardId);
     const [newCardInputs, setNewCardInputs] = useState<{ [key: string]: string }>({});
     const [showAddList, setShowAddList] = useState(false);
     const [newListTitle, setNewListTitle] = useState("");
@@ -35,7 +38,12 @@ const Cards: React.FC = () => {
             setShowAddList(false);
             return;
         }
-        if (result.reason === "exists") alert("List with this name already exists!");
+        if (result.reason === "exists") {
+            dispatch(showToast({
+                type: "error",
+                message: "A list with this title already exists. Please choose a different title.",
+            }));
+        }
     };
 
     return (
@@ -49,12 +57,9 @@ const Cards: React.FC = () => {
                     <h5>My Trello board</h5>
                     <Invite boardId={boardId} />
                 </div>
-                {loading ? (
-                    <div className="loading">Loading...</div>
-                ) : (
-                    <DragDropContext onDragEnd={handleDragEnd}>
-                        <div className="lists-container">
-                            {lists.map((list) => (
+                <DragDropContext onDragEnd={handleDragEnd}>
+                    <div className="lists-container">
+                        {lists.map((list) => (
                                 <Droppable droppableId={list.title} key={list.title}>
                                     {(provided) => (
                                         <div className="list" ref={provided.innerRef} {...provided.droppableProps}>
@@ -154,56 +159,55 @@ const Cards: React.FC = () => {
                                         </div>
                                     )}
                                 </Droppable>
-                            ))}
+                        ))}
 
                             {/* Add new list */}
-                            <div className="add-list">
-                                {!showAddList ? (
-                                    <div
-                                        className="add-list-btn"
-                                        onClick={() => setShowAddList(true)}
-                                    >
-                                        + Add another list
-                                    </div>
-                                ) : (
-                                    <div className="add-list-area">
-                                        <input
-                                            type="text"
-                                            placeholder="Enter list title..."
-                                            value={newListTitle}
-                                            onChange={(e) => setNewListTitle(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter") handleAddList();
-                                                if (e.key === "Escape") {
-                                                    setShowAddList(false);
-                                                    setNewListTitle("");
-                                                }
+                        <div className="add-list">
+                            {!showAddList ? (
+                                <div
+                                    className="add-list-btn"
+                                    onClick={() => setShowAddList(true)}
+                                >
+                                    + Add another list
+                                </div>
+                            ) : (
+                                <div className="add-list-area">
+                                    <input
+                                        type="text"
+                                        placeholder="Enter list title..."
+                                        value={newListTitle}
+                                        onChange={(e) => setNewListTitle(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter") handleAddList();
+                                            if (e.key === "Escape") {
+                                                setShowAddList(false);
+                                                setNewListTitle("");
+                                            }
+                                        }}
+                                        autoFocus
+                                    />
+                                    <div className="add-list-actions">
+                                        <button
+                                            className="btn btn-primary"
+                                            onClick={handleAddList}
+                                        >
+                                            Add list
+                                        </button>
+                                        <div
+                                            className="close"
+                                            onClick={() => {
+                                                setShowAddList(false);
+                                                setNewListTitle("");
                                             }}
-                                            autoFocus
-                                        />
-                                        <div className="add-list-actions">
-                                            <button
-                                                className="btn btn-primary"
-                                                onClick={handleAddList}
-                                            >
-                                                Add list
-                                            </button>
-                                            <div
-                                                className="close"
-                                                onClick={() => {
-                                                    setShowAddList(false);
-                                                    setNewListTitle("");
-                                                }}
-                                            >
-                                                ✕
-                                            </div>
+                                        >
+                                            ✕
                                         </div>
                                     </div>
-                                )}
-                            </div>
+                                </div>
+                            )}
                         </div>
-                    </DragDropContext>
-                )}
+                    </div>
+                </DragDropContext>
             </div>
         </div>
     );

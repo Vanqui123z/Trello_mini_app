@@ -1,12 +1,17 @@
 import React from "react";
+import { RecentBoards } from "../recentBoards";
+
+
 
 interface SidebarProps {
     type: "boards" | "cards";
     onClose?: () => void;
 }
 
+
 const Sidebar: React.FC<SidebarProps> = ({ type, onClose }) => {
-    if (type === "boards") {
+   
+    if (type === "boards") {        
         return (
             <div className="sidebar">
                 <div className="p-3">
@@ -26,6 +31,7 @@ const Sidebar: React.FC<SidebarProps> = ({ type, onClose }) => {
                                 <span>All Members</span>
                             </div>
                         </div>
+                        <RecentBoards />
                     </nav>
                 </div>
             </div>
@@ -43,6 +49,7 @@ const Sidebar: React.FC<SidebarProps> = ({ type, onClose }) => {
                     </div>
                     <span>My Trello board</span>
                 </div>
+                  <RecentBoards />
                 <div className="sidebar-footer">
                     <button className="btn-close" onClick={onClose}>
                         Close

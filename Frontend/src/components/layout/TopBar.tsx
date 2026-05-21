@@ -1,7 +1,9 @@
 import React, { useState, useRef } from "react";
-import useInvite from "../hooks/useInvite";
-import { useAuth } from "../contexts/authContext";
-import "../styles/avatar.scss";
+import useInvite from "../../hooks/useInvite";
+import { useAuth } from "../../contexts/authContext";
+import "../../styles/avatar.scss";
+import { useAppDispatch } from "../../redux/hooks";
+import { showToast } from "../../redux/slices/toastSlice";
 
 
 interface TopBarProps {
@@ -15,6 +17,7 @@ const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
     const notificationRef = useRef<HTMLDivElement>(null);
     const { data: invites, isLoading, refetch, acceptInvite } = useInvite(boardId);
     const { user, logout } = useAuth();
+    const dispatch = useAppDispatch();
     const avatarLetter = user?.email?.charAt(0).toUpperCase() || "U";
 
 
@@ -28,10 +31,10 @@ const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
     const handleStatusInvite = async (inviteId: string, boardId: string, status: "accepted" | "declined") => {
         try {
             await acceptInvite.mutateAsync({ inviteId, boardId, status });
-            alert(`Invite ${status}!`);
+            dispatch(showToast({ type: "success", message: `Invite ${status}!` }));
         } catch (error) {
             console.error(`Failed to ${status} invite:`, error);
-            alert(`Failed to ${status} invite`);
+            dispatch(showToast({ type: "error", message: `Failed to ${status} invite` }));
         }
     };
 
@@ -69,9 +72,7 @@ const TopBar: React.FC<TopBarProps> = ({ showAppsMenu = false, boardId }) => {
                                     <h4>Notifications</h4>
                                 </div>
                                 <div className="notifications-list">
-                                    {isLoading ? (
-                                        <div className="notification-item">Loading...</div>
-                                    ) : invites.length === 0 ? (
+                                    {isLoading ? null : invites.length === 0 ? (
                                         <div className="notification-item">No new notifications</div>
                                     ) : (
                                         invites.map((invite: any) => (

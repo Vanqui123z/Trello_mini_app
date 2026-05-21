@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import inviteService from "../services/inviteService";
+import { useAppDispatch } from "../redux/hooks";
+import { showToast } from "../redux/slices/toastSlice";
 
 
 
@@ -15,6 +17,7 @@ interface Invite {
 
 const useInvite = (boardId?: string) => {
     const queryClient =  useQueryClient();
+    const dispatch = useAppDispatch();
     // lấy dữ liệu 
     const  {
         data: invites= [] as Invite[],
@@ -43,7 +46,10 @@ const useInvite = (boardId?: string) => {
         },
         onError: (error) => {
             console.error("Failed to update invite status:", error);
-            alert("Failed to update invite status. Please try again.");
+            dispatch(showToast({
+                type: "error",
+                message: "Failed to update invite status. Please try again.",
+            }));
         }
     })
     return {data: invites, isLoading, refetch, acceptInvite};   

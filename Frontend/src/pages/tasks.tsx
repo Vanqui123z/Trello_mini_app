@@ -25,9 +25,7 @@ const Tasks = () => {
 
    
 
-    if (loading) {
-        return <div className="loading">Loading task...</div>;
-    }
+    if (loading) return null;
 
     if (error) {
         return <div className="error">{error instanceof Error ? error.message : "Unknown error"}</div>;
