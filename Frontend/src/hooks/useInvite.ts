@@ -36,7 +36,7 @@ const useInvite = (boardId?: string) => {
     // edit dữ liệu 
     const acceptInvite = useMutation({
         mutationFn: async ({inviteId, boardId, status}:{inviteId: string, boardId: string, status: "accepted" | "declined"}) =>{
-            await inviteService.acceptInvite(boardId, inviteId, status);
+            await inviteService.acceptInvite( inviteId,boardId, status);
 
         },
         onSuccess:()=>{

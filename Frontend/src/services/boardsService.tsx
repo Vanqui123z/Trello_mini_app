@@ -96,6 +96,20 @@ class BoardsService {
       return res.json();
     });
   }
+  async getBoardMembers(boardId: string) {
+    return withGlobalLoading(async () => {
+      const res = await fetch(`${API_URL}/${boardId}/members`, {
+        method: "GET",
+        headers: this.getAuthHeaders(),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || "Failed to get board members");
+      }
+      return res.json();
+    });
+  }
 }
 
 export default new BoardsService();

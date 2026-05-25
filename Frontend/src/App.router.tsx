@@ -24,6 +24,7 @@ function App() {
       <Routes>
         <Route path='/auth/signup' element={<Login />} />
         <Route path='/auth/signin' element={<Verify />} />
+        s
         <Route path='/boards' element={<PrivateRoute><Boards /></PrivateRoute>} />
         <Route path='/boards/:boardId/cards' element={<PrivateRoute><Cards /></PrivateRoute>} />
         <Route path='/boards/:boardId/cards/:cardId/tasks/:taskId' element={<PrivateRoute><Tasks /></PrivateRoute>} />
