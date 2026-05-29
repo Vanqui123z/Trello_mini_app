@@ -1,4 +1,4 @@
-export const BOARD_API = "http://localhost:3000/boards";
+export const BOARD_API = `${import.meta.env.VITE_API_URL}/boards`;
 
 
 // /boards/:boardId/invite // /boards/:boardId/cards/:id/invite/accept
@@ -46,8 +46,8 @@ class InviteService {
   }
 
   async acceptInvite(
-    boardId: string,
     inviteId: string,
+    boardId: string,
     action: string
   ) {
     const res = await fetch(
@@ -56,6 +56,26 @@ class InviteService {
         method: "POST",
         headers: this.getAuthHeaders(),
         body: JSON.stringify({ action }),
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || "Failed to accept invite");
+    }
+
+    return res.json();
+  }
+  async acceptInviteEmail(
+    inviteId: string,
+    token: string
+  ) {
+    const res = await fetch(
+      `${BOARD_API}/invite/${inviteId}/accept`,
+      {
+        method: "POST",
+        headers: this.getAuthHeaders(),
+        body: JSON.stringify({ token }),
       }
     );
 

@@ -10,6 +10,7 @@
     "module": "commonjs",
     "target": "es2019",
     "types": ["node"],
+    "ignoreDeprecations": "6.0",
      "moduleResolution": "node",
     // For nodejs:s
     // "lib": ["esnext"],

@@ -1,27 +1,32 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import authService from "../services/authService";
+import { useAuth } from "../contexts/authContext";
+import { useAppDispatch } from "../redux/hooks";
+import { showToast } from "../redux/slices/toastSlice";
+
 const Verify: React.FC = () => {
     const [code, setCode]= useState("");
     const [loading, setLoading] = useState(false);
     const navigator = useNavigate();
     const email =localStorage.getItem("email");
+    const  {login }= useAuth();
+    const dispatch = useAppDispatch();
 
     const handleVerify = async(e: React.FormEvent)=>{
         e.preventDefault();
         setLoading(true);
         try {
             if(!email|| !code) throw Error("email,code not found!");
-            
             const data = await authService.verifyCode(email,code);
-            localStorage.setItem("token",data.token)
-            alert("Login success!")
-            navigator("/boards")
+            login(data.user, data.token);
+            dispatch(showToast({ type: "success", message: "Login success!" }));
+            navigator("/boards");
 
-        } catch (error) {
-             alert(error.message);
+        } catch (error:any) {
+             dispatch(showToast({ type: "error", message: error?.message ?? "Verify failed." }));
         }finally{
-            setLoading(false)
+            setLoading(false);
         }
     }
 
@@ -56,7 +61,3 @@ const Verify: React.FC = () => {
 export default Verify;
 
 
-
-// {"email":"anh112233@gmail.com",
-// "code":"947980"
-// }

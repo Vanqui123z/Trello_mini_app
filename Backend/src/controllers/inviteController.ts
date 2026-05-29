@@ -29,7 +29,7 @@ class inviteController {
                 return res.status(400).json({ success: false, message: "Missing boardId" });
             }
 
-            const invitesSnap = await getDocs(query(collection(db, "Invitations"), where("boardId", "==", boardId),where("emailMember", "==", req.user?.email )));
+            const invitesSnap = await getDocs(query(collection(db, "Invitations"), where("boardId", "==", boardId), where("emailMember", "==", req.user?.email)));
             const invites = invitesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
 
             return res.status(200).json({ success: true, invites });
@@ -38,93 +38,131 @@ class inviteController {
         }
     }
 
-   async invite(req: AuthRequest, res: Response) {
-  try {
-    const { boardId } = req.params;
-    const { emailMember } = req.body;
+    async invite(req: AuthRequest, res: Response) {
+        try {
+            const { boardId } = req.params;
+            const { emailMember } = req.body;
 
-    if (!boardId || !emailMember) {
-      return res.status(400).json({ success: false, message: "Missing params" });
+            if (!boardId || !emailMember) {
+                return res.status(400).json({ success: false, message: "Missing params" });
+            }
+
+            // Tìm user theo email
+            const usersSnap = await getDocs(
+                query(collection(db, "Users"), where("email", "==", emailMember))
+            );
+
+            if (usersSnap.empty) {
+                return res.status(404).json({ success: false, message: "User not found with this email" });
+            }
+
+            const userDoc = usersSnap.docs[0];
+            if (!userDoc) {
+                return res.status(404).json({ success: false, message: "User document not found" });
+            }
+            const memberId = userDoc.id;
+
+            // Lấy thông tin board
+            const boardSnap = await getDoc(doc(db, "Boards", boardId));
+            if (!boardSnap.exists()) {
+                return res.status(404).json({ success: false, message: "Board not found" });
+            }
+            const boardData = fitterData(boardSnap, boardSnap.data());
+
+            // Chặn mời chính mình
+            if (memberId === boardData.ownerId) {
+                return res.status(400).json({ success: false, message: "You cannot invite yourself" });
+            }
+
+            const invite: Invite = {
+                boardId,
+                boardOwnerId: boardData.ownerId,
+                memberId,
+                emailMember,
+                status: "pending",
+                createdAt: serverTimestamp(),
+            };
+
+            await addDoc(collection(db, "Invitations"), invite);
+
+            return res.status(201).json({ success: true, invite });
+        } catch (error) {
+            return res.status(500).json({ success: false, message: "Server error", error });
+        }
     }
-
-    // Tìm user theo email
-    const usersSnap = await getDocs(
-      query(collection(db, "Users"), where("email", "==", emailMember))
-    );
-
-    if (usersSnap.empty) {
-      return res.status(404).json({ success: false, message: "User not found with this email" });
-    }
-
-    const userDoc = usersSnap.docs[0];
-    if (!userDoc) {
-      return res.status(404).json({ success: false, message: "User document not found" });
-    }
-    const memberId = userDoc.id;
-
-    // Lấy thông tin board
-    const boardSnap = await getDoc(doc(db, "Boards", boardId));
-    if (!boardSnap.exists()) {
-      return res.status(404).json({ success: false, message: "Board not found" });
-    }
-    const boardData = fitterData(boardSnap, boardSnap.data());
-
-    // Chặn mời chính mình
-    if (memberId === boardData.ownerId) {
-      return res.status(400).json({ success: false, message: "You cannot invite yourself" });
-    }
-
-    const invite: Invite = {
-      boardId,
-      boardOwnerId: boardData.ownerId,
-      memberId,
-      emailMember,
-      status: "pending",
-      createdAt: serverTimestamp(),
-    };
-
-    await addDoc(collection(db, "Invitations"), invite);
-
-    return res.status(201).json({ success: true, invite });
-  } catch (error) {
-    return res.status(500).json({ success: false, message: "Server error", error });
-  }
-}
 
 
 
     // Nhận / từ chối lời mời
     // /boards/:boardId/invite/accept
-async acceptInvite(req: Request, res: Response) {
+ async acceptInvite(req: Request, res: Response) {
     try {
         const { boardId, inviteId } = req.params;
         const { action } = req.body;
 
         if (!boardId || !inviteId || !action) {
-            return res.status(400).json({ success: false, message: "Missing params" });
+            return res.status(400).json({
+                success: false,
+                message: "Missing params"
+            });
         }
 
         const inviteRef = doc(db, "Invitations", inviteId);
+
         const inviteSnap = await getDoc(inviteRef);
 
         if (!inviteSnap.exists()) {
-            return res.status(404).json({ success: false, message: "Invite not found" });
+            return res.status(404).json({
+                success: false,
+                message: "Invite not found"
+            });
         }
 
         const inviteData: any = inviteSnap.data();
 
         if (action === "accepted") {
-            const cardsSnap = await getDocs(collection(db, "Boards", boardId, "Cards"));
-            
+
+            // GET ALL CARDS
+            const cardsSnap = await getDocs(
+                collection(db, "Boards", boardId, "Cards")
+            );
+
             const updatePromises = cardsSnap.docs.map(async (cardDoc) => {
-                const tasksSnap = await getDocs(collection(db, "Boards", boardId, "Cards", cardDoc.id, "Tasks"));
+
+                // GET TASKS
+                const tasksSnap = await getDocs(
+                    collection(
+                        db,
+                        "Boards",
+                        boardId,
+                        "Cards",
+                        cardDoc.id,
+                        "Tasks"
+                    )
+                );
 
                 const taskUpdatePromises = tasksSnap.docs.map(taskDoc => {
-                    const taskRef = doc(db, "Boards", boardId, "Cards", cardDoc.id, "Tasks", taskDoc.id);
-                    return setDoc(taskRef, {
-                        // thêm cả member (người nhận) và owner (người mời)
-                        assignedMembers: arrayUnion(inviteData.memberId, inviteData.boardOwnerId)
-                    }, { merge: true });
+
+                    const taskRef = doc(
+                        db,
+                        "Boards",
+                        boardId,
+                        "Cards",
+                        cardDoc.id,
+                        "Tasks",
+                        taskDoc.id
+                    );
+
+                    return setDoc(
+                        taskRef,
+                        {
+                            assignedMembers: arrayUnion(
+                                inviteData.memberId,
+                                inviteData.boardOwnerId
+                            )
+                        },
+                        { merge: true }
+                    );
                 });
 
                 await Promise.all(taskUpdatePromises);
@@ -132,17 +170,92 @@ async acceptInvite(req: Request, res: Response) {
 
             await Promise.all(updatePromises);
 
-            await updateDoc(inviteRef, { status: "accepted" });
+            // ADD MEMBER TO BOARD
+            const boardRef = doc(db, "Boards", boardId);
+
+            await updateDoc(boardRef, {
+                members: arrayUnion(inviteData.memberId)
+            });
+
+            // UPDATE INVITE STATUS
+            await updateDoc(inviteRef, {
+                status: "accepted"
+            });
 
         } else if (action === "declined") {
-            await updateDoc(inviteRef, { status: "declined" });
+
+            await updateDoc(inviteRef, {
+                status: "declined"
+            });
         }
 
-        return res.status(200).json({ success: true, action });
+        return res.status(200).json({
+            success: true,
+            action
+        });
+
     } catch (error) {
-        return res.status(500).json({ success: false, message: "Server error", error });
+
+        console.error(error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Server error",
+            error
+        });
     }
 }
+
+    async acceptInviteEmail(req: Request, res: Response) {
+        try {
+            const { inviteId } = req.params;
+            const { token } = req.body;
+
+            if (!inviteId || !token) {
+                return res.status(400).json({ success: false, message: "Missing params" });
+            }
+
+            const inviteRef = doc(db, "Invitations", inviteId);
+            const inviteSnap = await getDoc(inviteRef);
+
+            if (!inviteSnap.exists()) {
+                return res.status(404).json({ success: false, message: "Invite not found" });
+            }
+
+            const inviteData: any = inviteSnap.data();
+            const boardId = inviteData.boardId;
+
+            if (token === inviteData.token) {
+                const cardsSnap = await getDocs(collection(db, "Boards", boardId, "Cards"));
+
+                const updatePromises = cardsSnap.docs.map(async (cardDoc) => {
+                    const tasksSnap = await getDocs(collection(db, "Boards", boardId, "Cards", cardDoc.id, "Tasks"));
+
+                    const taskUpdatePromises = tasksSnap.docs.map(taskDoc => {
+                        const taskRef = doc(db, "Boards", boardId, "Cards", cardDoc.id, "Tasks", taskDoc.id);
+                        return setDoc(taskRef, {
+                            // thêm cả member (người nhận) và owner (người mời)
+                            assignedMembers: arrayUnion(inviteData.memberId, inviteData.boardOwnerId)
+                        }, { merge: true });
+                    });
+
+                    await Promise.all(taskUpdatePromises);
+                });
+
+                await Promise.all(updatePromises);
+
+                await updateDoc(inviteRef, { status: "accepted" });
+
+            } else if (token === inviteData.token) {
+                await updateDoc(inviteRef, { status: "declined" });
+            }
+
+            return res.status(200).json({ success: true, token });
+        } catch (error) {
+            return res.status(500).json({ success: false, message: "Server error", error });
+        }
+    }
+
 
 
 }

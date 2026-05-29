@@ -1,4 +1,4 @@
-export const BASE_URL = "http://localhost:3000";
+export const BASE_URL = `${import.meta.env.VITE_API_URL}`;
 
 export const API_URL = {
   boards: `${BASE_URL}/boards`,
@@ -33,7 +33,13 @@ class CardsService {
       throw new Error(err.message || "Failed to create card");
     }
 
-    return res.json();
+    const data = await res.json();
+    const created = data?.newCard;
+    if (!created) return data;
+    return {
+      ...created,
+      id: created.cardId ?? created.id,
+    };
   }
 
 

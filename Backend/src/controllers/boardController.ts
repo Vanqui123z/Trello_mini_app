@@ -1,4 +1,4 @@
-import { collection, getDocs, addDoc, getDoc, doc, setDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { collection, getDocs, addDoc, getDoc, doc, setDoc, deleteDoc, serverTimestamp, query, where, documentId } from "firebase/firestore";
 import { Request, Response } from "express";
 import { Board } from "./interface";
 import db from "../config/firebaseConfig";
@@ -108,6 +108,66 @@ class boardController {
         };
 
     }
+   async getBoardMembers(req: Request, res: Response) {
+    try {
+        const { boardId } = req.params;
+
+        if (!boardId) {
+            return res.status(400).json({
+                status: "failed",
+                message: "Missing boardId"
+            });
+        }
+
+        const boardSnap = await getDoc(doc(db, "Boards", boardId));
+
+        if (!boardSnap.exists()) {
+            return res.status(404).json({
+                status: "failed",
+                message: "Board not found"
+            });
+        }
+
+        const boardData = boardSnap.data();
+
+        const memberIds: string[] = boardData.members || [];
+
+        console.log("memberIds:", memberIds);
+
+        if (memberIds.length === 0) {
+            return res.status(200).json({
+                status: "success",
+                members: []
+            });
+        }
+
+        const memberQuery = query(
+            collection(db, "Users"),
+            where(documentId(), "in", memberIds)
+        );
+
+        const usersSnap = await getDocs(memberQuery);
+
+        const members = usersSnap.docs.map((userDoc) => ({
+            userId: userDoc.id,
+            email: userDoc.data().email
+        }));
+
+        return res.status(200).json({
+            status: "success",
+            members
+        });
+
+    } catch (error: any) {
+        console.error(error);
+
+        return res.status(500).json({
+            status: "failed",
+            message: "getBoardMembers failed",
+            error: error.message
+        });
+    }
+}
 }
 
 export default new boardController();

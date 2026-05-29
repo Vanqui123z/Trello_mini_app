@@ -1,12 +1,15 @@
 import React, { useState } from "react";
 import { useNavigate} from "react-router-dom"
 import authService from "../services/authService"
+import { useAppDispatch } from "../redux/hooks"
+import { showToast } from "../redux/slices/toastSlice"
 
 const Login:React.FC =()=>{
 
     const [email,setEmail]= useState("");
     const [loading,setLoading] = useState(false);
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
 
     const handleSendEmail = async(e:React.FormEvent)=>{
         e.preventDefault();
@@ -14,10 +17,10 @@ const Login:React.FC =()=>{
     try {
         await authService.sendEmail(email);
         localStorage.setItem("email", email)
-         alert("Mã xác thực đã được gửi. Vui lòng kiểm tra email!");
+          dispatch(showToast({ type: "success", message: "Mã xác thực đã được gửi. Vui lòng kiểm tra email!" }));
          navigate("/auth/signin");
-    } catch (error) {
-         alert(error.message);
+    } catch (error: any) {
+          dispatch(showToast({ type: "error", message: error?.message ?? "Send email failed." }));
     } finally {
         setLoading(false);
     }  

@@ -124,7 +124,7 @@ class authController {
             { expiresIn: "4h" }
         );
 
-        return res.status(200).json({ token });
+        return res.status(200).json({ token, user:{ userId, email } });
 
     } catch (error) {
         console.error(error);

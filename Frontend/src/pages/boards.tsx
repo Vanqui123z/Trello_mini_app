@@ -1,47 +1,27 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/boards.scss";
-import boardsService from "../services/boardsService";
-import TopBar from "../components/TopBar";
-import Sidebar from "../components/Sidebar";
+import TopBar from "../components/layout/TopBar";
+import Sidebar from "../components/layout/Sidebar";
+import { useBoards } from "../hooks/useBoards";
 
-
-
-interface Board {
-    id: string;
-    name: string;
-    description?: string;
-    color?: "white";
-
-}
+import { useAppDispatch } from "../redux/hooks";
+import { addRecentBoard } from "../redux/slices/recentBoardsSlice";
 
 const Boards: React.FC = () => {
-    const [boards, setBoards] = useState<Board[]>([]);
+    const dispatch = useAppDispatch();
+    const { error, boards, createBoard, deleteBoard } = useBoards();
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [newBoardName, setNewBoardName] = useState("");
     const [newBoardDescription, setNewBoardDescription] = useState("");
     const navigate = useNavigate();
-
-
-    useEffect(() => {
-        const fetchBoards = async () => {
-            try {
-                const data = await boardsService.getAll();
-                setBoards(data.boards);
-            } catch (error) {
-                console.error("Failed to fetch boards:", error);
-            }
-        };
-        fetchBoards();
-    }, [boards]);
 
     const handleCreateBoard = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         if (!newBoardName.trim()) return;
 
         try {
-            const newBoard = await boardsService.create(newBoardName, newBoardDescription, []);
-            setBoards([...boards, newBoard]);
+            await createBoard({ name: newBoardName, description: newBoardDescription, invites: [] });
             setNewBoardName("");
             setNewBoardDescription("");
             setShowCreateForm(false);
@@ -49,10 +29,6 @@ const Boards: React.FC = () => {
             console.error("Failed to create board:", error);
         }
     };
-    const deleteBoard = async (boardId: string) => {
-        await boardsService.delete(boardId);
-        setBoards(boards.filter(board => board.id !== boardId));
-    }
 
     return (
         <div className="boards-container">
@@ -65,21 +41,22 @@ const Boards: React.FC = () => {
                     <div className="mb-4">
                         <h6 className="workspace-title">YOUR WORKSPACES</h6>
                     </div>
+                    {error && <div className="text-danger">Error loading boards: {error.message}</div>}
 
                     {/* Boards Grid */}
                     <div className="boards-grid">
-                        {boards.map((board, index) => (
-                            <div key={index} className="board-card d-flex" onClick={() => { return navigate(`/boards/${board.id}/cards`); }} >
+                        {boards.map((board: any, index: number) => (
+                            <div key={board.id ?? index} className="board-card d-flex" onClick={() =>{ dispatch(addRecentBoard(board)); navigate(`/boards/${board.id}/cards`)} }>
                                 <div className="p-3">
                                     <div className="board-title">{board.name}</div>
                                     <div className="board-description">{board.description}</div>
                                 </div>
                                 <button
                                     className="delete-btn"
-                                    onClick={(e) => {
+                                    onClick={async (e) => {
                                         e.stopPropagation(); 
                                         if (window.confirm("Bạn có chắc muốn xoá board này không?")) {
-                                            deleteBoard(board.id);
+                                           await deleteBoard(board.id);
                                         }
 
                                     }}
